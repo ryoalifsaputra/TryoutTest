@@ -5,18 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tryout UTBK Formasmeksa 2027</title>
 <style>
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:Arial, sans-serif; background:#eef2f7; color:#1b2430; line-height:1.55; }
-  header { background:#12467f; color:#fff; padding:12px 20px; border-bottom:5px solid #f2b705; }
-  main { max-width:860px; margin:20px auto; padding:0 14px; }
-  .kotak { background:#fff; border:1px solid #cfd8e3; padding:20px; margin-bottom:12px; }
-  label { display:flex; gap:10px; padding:9px 12px; border:1px solid #cfd8e3; margin-bottom:8px; }
-  button { font:inherit; padding:9px 16px; margin:3px; border:1px solid #12467f; background:#12467f; color:#fff; cursor:pointer; }
-  button.no { background:#fff; color:#1b2430; } button.isi { background:#1d7a46; color:#fff; }
-  button.ragu { background:#f2b705; color:#000; } button.aktif { outline:3px solid #12467f; }
-  input { font:inherit; padding:10px; margin-right:6px; }
-  .bacaan { border:1px solid #cfd8e3; padding:0 14px; max-height:200px; overflow:auto; }
-  #waktu { float:right; font-weight:bold; font-size:1.3rem; }
+:root { --biru:#12467f; --muda:#e8f1fc; --garis:#d5deea; --teks:#1b2430; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#eef2f7; color:var(--teks); line-height:1.6; }
+header { background:var(--biru); color:#fff; padding:16px max(20px, calc(50% - 430px)); border-bottom:5px solid #f2b705; }
+header strong { font-size:1.25rem; }
+header small { opacity:.85; }
+main { max-width:860px; margin:28px auto; padding:0 14px; }
+.kotak { background:#fff; border:1px solid var(--garis); border-radius:8px; padding:26px; margin-bottom:16px; }
+h2, h3 { margin-top:0; color:var(--biru); }
+
+/* halaman masuk */
+.kotak:has(#kode) { max-width:400px; margin:48px auto; text-align:center; }
+.kotak:has(#kode) input, .kotak:has(#kode) button { width:100%; margin:6px 0; }
+input { font:inherit; padding:12px; border:1px solid var(--garis); border-radius:6px; text-align:center; text-transform:uppercase; }
+
+/* pilihan jawaban */
+label { display:flex; gap:12px; align-items:center; padding:13px 16px; border:1px solid var(--garis); border-radius:6px; margin-bottom:10px; cursor:pointer; }
+label:hover { background:#f5f8fd; }
+label:has(input:checked) { background:var(--muda); border-color:var(--biru); box-shadow:inset 4px 0 0 var(--biru); }
+input[type=radio] { accent-color:var(--biru); width:18px; height:18px; flex:none; }
+.bacaan { background:#f8fafc; border:1px solid var(--garis); border-radius:6px; padding:2px 18px; max-height:230px; overflow:auto; }
+#waktu { float:right; background:var(--muda); color:var(--biru); border-radius:6px; padding:4px 14px; font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* tombol dan nomor soal */
+button { font:inherit; font-weight:600; padding:11px 20px; margin:3px; border:1px solid var(--biru); border-radius:6px; background:var(--biru); color:#fff; cursor:pointer; }
+button:hover { filter:brightness(1.12); }
+button:focus-visible, input:focus-visible { outline:3px solid #f2b705; }
+button.no { background:#fff; color:var(--teks); border-color:var(--garis); min-width:46px; }
+button.isi, button.no.isi { background:#1d7a46; border-color:#1d7a46; color:#fff; }
+button.ragu, button.no.ragu { background:#f2b705; border-color:#f2b705; color:#000; }
+button.aktif { outline:3px solid var(--biru); outline-offset:2px; }
+#akhir { background:#fff; color:var(--biru); }
+
+@media (max-width:600px) { .kotak { padding:18px; } button:not(.no) { width:100%; margin:4px 0; } }
 </style>
 </head>
 <body>
