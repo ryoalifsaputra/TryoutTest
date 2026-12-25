@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tryout UTBK Formasmeksa 2027</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, sans-serif; background:#eef2f7; color:#1b2430; line-height:1.55; }
+  header { background:#12467f; color:#fff; padding:12px 20px; border-bottom:5px solid #f2b705; }
+  main { max-width:860px; margin:20px auto; padding:0 14px; }
+  .kotak { background:#fff; border:1px solid #cfd8e3; padding:20px; margin-bottom:12px; }
+  label { display:flex; gap:10px; padding:9px 12px; border:1px solid #cfd8e3; margin-bottom:8px; }
+  button { font:inherit; padding:9px 16px; margin:3px; border:1px solid #12467f; background:#12467f; color:#fff; cursor:pointer; }
+  button.no { background:#fff; color:#1b2430; } button.isi { background:#1d7a46; color:#fff; }
+  button.ragu { background:#f2b705; color:#000; } button.aktif { outline:3px solid #12467f; }
+  input { font:inherit; padding:10px; margin-right:6px; }
+  .bacaan { border:1px solid #cfd8e3; padding:0 14px; max-height:200px; overflow:auto; }
+  #waktu { float:right; font-weight:bold; font-size:1.3rem; }
+</style>
+</head>
+<body>
+<header><strong>Tryout UTBK Formasmeksa 2027</strong><br><small>SMK Negeri 1 Nganjuk (simulasi, bukan ujian resmi)</small></header>
+<main id="layar"></main>
+<script>
+const URL_SERVER = "TEMPEL_URL_APPS_SCRIPT_DI_SINI";
+const layar = document.getElementById("layar");
+const H = "ABCDE";
+let kode = "", info, st, n, jawab, ragu, batas, jam;
+
+async function panggil(aksi, tambahan = {}) {
+  layar.style.opacity = .5; layar.style.pointerEvents = "none";
+  try {
+    const r = await fetch(URL_SERVER, { method: "POST", body: JSON.stringify({ aksi, kode, ...tambahan }) });
+    const d = await r.json();
+    if (d.galat) throw new Error(d.galat);
+    return d;
+  } finally { layar.style.opacity = 1; layar.style.pointerEvents = ""; }
+}
+
+function gagal(e, ulang) {
+  layar.innerHTML = `<div class="kotak"><p>Gagal: ${e.message}</p><p>Jawaban tersimpan di perangkat ini.</p><button id="ulang">Coba lagi</button></div>`;
+  document.getElementById("ulang").onclick = ulang;
+}
+
+function awal(pesan = "") {
+  layar.innerHTML = `<div class="kotak"><h2>Masuk</h2><p>${pesan}</p>
+    <input id="kode" placeholder="Kode peserta"><button onclick="masuk()">Masuk</button></div>`;
+}
+
+async function masuk() {
+  kode = document.getElementById("kode").value.trim().toUpperCase();
+  try { atur(await panggil("status")); } catch (e) { awal(e.message); }
+}
+
+function atur(d) {
+  info = d;
+  st = d.subtes.find(s => s.soal);
+  if (st) return mulaiLayar();
+  const berikut = d.subtes.find(s => !s.selesai);
+  layar.innerHTML = `<div class="kotak"><h2>Halo, <span id="nama"></span></h2>
+    ${d.subtes.map(s => `<p>${s.nama} (${s.jumlah} soal, ${s.menit} menit): ${s.selesai ? `selesai, ${s.benar} benar` : "belum selesai"}</p>`).join("")}
+    ${d.skor !== undefined ? `<h3>Skor tryout: ${d.skor}</h3>` : ""}
+    ${d.tutup ? "<p>Tryout sudah ditutup.</p>" : berikut ? `<p>Waktu mulai berjalan saat tombol ditekan. Kamu boleh berhenti dulu dan masuk lagi nanti dengan kode yang sama.</p>
+      <button onclick="mulai()">Mulai ${berikut.nama}</button><button class="no" onclick="awal('Progres tersimpan. Sampai nanti.')">Lanjut nanti</button>`
+      : "<p>Semua subtes selesai. Skor dan pembahasan tampil setelah tryout ditutup.</p>"}
+  </div>` + (d.tutup ? d.subtes.map(s => `<div class="kotak"><h3>Pembahasan ${s.nama}</h3>${s.bahas.map((b, i) =>
+    `<p><b>${i + 1}. ${b.t}</b><br>Jawabanmu: ${b.jawab}, kunci: ${b.kunci}<br>${b.p}</p>`).join("")}</div>`).join("") : "");
+  document.getElementById("nama").textContent = d.nama;
+}
+
+async function mulai() {
+  try { atur(await panggil("mulai")); } catch (e) { gagal(e, mulai); }
+}
+
+const draf = () => "draf-" + kode + "-" + st.kode;
+
+function mulaiLayar() {
+  const simpan = JSON.parse(localStorage.getItem(draf()) || "{}");
+  jawab = simpan.jawab || Array(st.jumlah).fill(null);
+  ragu = simpan.ragu || [];
+  n = 0;
+  batas = Date.now() + st.sisa * 1000;
+  tampil();
+  clearInterval(jam);
+  jam = setInterval(detak, 500);
+}
+
+function sisa() {
+  const d = Math.max(0, Math.ceil((batas - Date.now()) / 1000));
+  return Math.floor(d / 60) + ":" + String(d % 60).padStart(2, "0");
+}
+
+function detak() {
+  const w = document.getElementById("waktu");
+  if (w) w.textContent = sisa();
+  if (Date.now() >= batas) kirim();
+}
+
+function tampil() {
+  localStorage.setItem(draf(), JSON.stringify({ jawab, ragu }));
+  const q = st.soal[n];
+  layar.innerHTML = `<div class="kotak"><span id="waktu">${sisa()}</span><h3>${st.nama}, soal ${n + 1}</h3>
+    ${q.bacaan ? `<div class="bacaan"><p>${q.bacaan}</p></div>` : ""}<p>${q.t}</p>
+    ${q.o.map((o, i) => `<label><input type="radio" name="o" ${jawab[n] === H[i] ? "checked" : ""} onchange="jawab[n]='${H[i]}';tampil()">${H[i]}. ${o}</label>`).join("")}
+    <button class="ragu" onclick="ragu[n]=!ragu[n];tampil()">Ragu-ragu</button></div>
+    <div class="kotak">${st.soal.map((_, i) => `<button class="no ${ragu[i] ? "ragu" : jawab[i] ? "isi" : ""} ${i === n ? "aktif" : ""}" onclick="n=${i};tampil()">${i + 1}</button>`).join("")}
+    <p><button id="akhir" onclick="konfirmasi(this)">Selesai subtes</button></p></div>`;
+}
+
+function konfirmasi(t) {
+  if (t.dataset.yakin) return kirim();
+  t.dataset.yakin = 1;
+  t.textContent = "Tekan sekali lagi untuk mengakhiri (tidak bisa kembali)";
+}
+
+async function kirim() {
+  clearInterval(jam);
+  try {
+    const d = await panggil("kirim", { subtes: st.kode, jawab });
+    localStorage.removeItem(draf());
+    atur(d);
+  } catch (e) { gagal(e, kirim); }
+}
+
+awal();
+</script>
+</body>
+</html>
